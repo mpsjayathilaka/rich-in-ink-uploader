@@ -1,0 +1,70 @@
+name: Rich in Ink Daily FB & YT Auto-Uploader
+
+on:
+  schedule:
+    # 7 Global Peak Audience Slots (UTC):
+    # 12:00 UTC (Reel 1) | 14:00 UTC (Reel 2) | 16:00 UTC (Long 1)
+    # 18:00 UTC (Reel 3) | 20:00 UTC (Reel 4) | 22:00 UTC (Long 2)
+    # 00:00 UTC (Reel 5)
+    - cron: '0 0,12,14,16,18,20,22 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Upload mode: due (current UTC slot) or all (all pending)'
+        required: false
+        default: 'due'
+        type: choice
+        options:
+          - due
+          - all
+      dry_run:
+        description: 'Dry run (test without uploading)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Rich in Ink Auto-Uploader
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          DRIVE_ROOT_FOLDER_ID: ${{ secrets.DRIVE_ROOT_FOLDER_ID }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY_STATUS: ${{ vars.YT_PRIVACY_STATUS || 'public' }}
+        run: |
+          MODE="${{ github.event.inputs.mode || 'due' }}"
+          DRY=""
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            DRY="--dry-run"
+          fi
+          python uploader.py --mode "$MODE" $DRY
+
+      - name: Save upload state to avoid duplicate uploads
+        run: |
+          if [ -f upload_state.json ]; then
+            git config user.name "RichInInk-Bot"
+            git config user.email "bot@richinink.local"
+            git add upload_state.json
+            git diff --cached --quiet || git commit -m "chore: update upload_state.json [skip ci]"
+            git push
+          fi
