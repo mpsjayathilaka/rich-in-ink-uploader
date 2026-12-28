@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-29",
+  "page_name": "Rich in Ink",
+  "videos": [
+    {
+      "id": "2026-12-29_reel_01",
+      "type": "reel",
+      "filename": "Reel_01_Pay_Yourself_First.mp4",
+      "drive_file_id": "REPLACE_WITH_DRIVE_FILE_ID",
+      "title": "Pay Yourself First in 60 Seconds",
+      "description": "Most people spend first and save what is left. Rich people flip this one habit.",
+      "hashtags": "#RichInInk #MoneyTips #PersonalFinance #WealthHabits #Shorts #Reels",
+      "tags": ["Rich in Ink", "pay yourself first", "money habits", "finance shorts"],
+      "schedule_utc": "12:00"
+    },
+    {
+      "id": "2026-12-29_reel_02",
+      "type": "reel",
+      "filename": "Reel_02_Three_Money_Traps.mp4",
+      "drive_file_id": "REPLACE_WITH_DRIVE_FILE_ID",
+      "title": "3 Silent Money Traps Keeping You Broke",
+      "description": "Small habits quietly drain your bank account every month. Watch out for these three.",
+      "hashtags": "#RichInInk #MoneyMistakes #SavingMoney #FinancialFreedom #Shorts #Reels",
+      "tags": ["Rich in Ink", "money traps", "saving money", "finance tips"],
+      "schedule_utc": "14:00"
+    },
+    {
+      "id": "2026-12-29_long_01",
+      "type": "long",
+      "filename": "Long_01_Build_Wealth_From_Zero.mp4",
+      "drive_file_id": "REPLACE_WITH_DRIVE_FILE_ID",
+      "title": "How to Build Wealth From Zero (Simple Guide)",
+      "description": "A clear, simple step-by-step sketchbook guide to managing money, building income streams, and growing long-term wealth from scratch.",
+      "hashtags": "#RichInInk #BuildWealth #PersonalFinance #BusinessTips #FinancialFreedom",
+      "tags": ["Rich in Ink", "build wealth from zero", "personal finance guide", "money rules"],
+      "schedule_utc": "16:00"
+    },
+    {
+      "id": "2026-12-29_reel_03",
+      "type": "reel",
+      "filename": "Reel_03_Buy_Assets_Not_Status.mp4",
+      "drive_file_id": "REPLACE_WITH_DRIVE_FILE_ID",
+      "title": "Buy Assets, Not Status",
+      "description": "Looking rich and being rich are two completely different games.",
+      "hashtags": "#RichInInk #Assets #WealthMindset #Investing #Shorts #Reels",
+      "tags": ["Rich in Ink", "assets vs liabilities", "wealth mindset", "investing"],
+      "schedule_utc": "18:00"
+    },
+    {
+      "id": "2026-12-29_reel_04",
+      "type": "reel",
+      "filename": "Reel_04_One_Skill_Rule.mp4",
+      "drive_file_id": "REPLACE_WITH_DRIVE_FILE_ID",
+      "title": "The One-Skill Rule to Double Your Income",
+      "description": "You do not need ten side hustles. One valuable skill can change everything.",
+      "hashtags": "#RichInInk #HighIncomeSkills #CareerGrowth #Business #Shorts #Reels",
+      "tags": ["Rich in Ink", "high income skills", "side hustle", "make money"],
+      "schedule_utc": "20:00"
+    },
+    {
+      "id": "2026-12-29_long_02",
+      "type": "long",
+      "filename": "Long_02_7_Habits_Of_Self_Made_Founders.mp4",
+      "drive_file_id": "REPLACE_WITH_DRIVE_FILE_ID",
+      "title": "7 Daily Habits of Self-Made Founders",
+      "description": "Learn the simple daily routines successful founders use to protect their time, solve problems, and grow lasting businesses.",
+      "hashtags": "#RichInInk #Entrepreneurship #BusinessHabits #SuccessMindset #Productivity",
+      "tags": ["Rich in Ink", "founder habits", "business tips", "entrepreneurship"],
+      "schedule_utc": "22:00"
+    },
+    {
+      "id": "2026-12-29_reel_05",
+      "type": "reel",
+      "filename": "Reel_05_Time_Beats_Money.mp4",
+      "drive_file_id": "REPLACE_WITH_DRIVE_FILE_ID",
+      "title": "Why Time Beats Money Every Single Day",
+      "description": "Money comes back. Lost hours never do. Here is how smart builders think about time.",
+      "hashtags": "#RichInInk #TimeManagement #Productivity #Success #Shorts #Reels",
+      "tags": ["Rich in Ink", "time vs money", "productivity", "success habits"],
+      "schedule_utc": "00:00"
+    }
+  ]
+}
