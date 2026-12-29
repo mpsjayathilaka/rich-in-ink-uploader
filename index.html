@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rich in Ink — Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8f4ea;
+      --paper: #fffdf8;
+      --ink: #14171e;
+      --gold: #f5b93a;
+      --gold-soft: #fff3cf;
+      --green: #16a34a;
+      --red: #dc2626;
+      --blue: #2563eb;
+      --purple: #7c3aed;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(20, 23, 30, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--ink);
+    }
+    .ink-card {
+      background: var(--paper);
+      border: 2.5px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 4px 4px 0 rgba(20, 23, 30, 0.92);
+    }
+    .ink-btn {
+      border: 2px solid var(--ink);
+      box-shadow: 2px 2px 0 rgba(20, 23, 30, 0.92);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .ink-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 rgba(20, 23, 30, 0.92);
+    }
+    .ink-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 rgba(20, 23, 30, 0.92);
+    }
+    .tab-active {
+      background: var(--ink);
+      color: var(--gold);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-12">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b-2 border-[#14171e] bg-[#f8f4ea]/95 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#14171e] text-[#f5b93a] flex items-center justify-center font-extrabold text-lg border-2 border-[#14171e] shrink-0">
+          Ri
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">Rich in Ink — Command Center</h1>
+          <p class="text-xs text-neutral-600 font-medium">5 Reels + 2 Long Videos / day • FB &amp; YT Auto-Pipeline</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="sourceBadge" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-amber-100 border-2 border-[#14171e] text-[#14171e]">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          Snapshot
+        </span>
+        <button id="refreshBtn" type="button" class="ink-btn bg-[#f5b93a] text-[#14171e] font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl cursor-pointer">
+          Refresh Live
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-6xl mx-auto px-4 pb-3 flex items-center gap-2 overflow-x-auto">
+      <button type="button" data-tab="overview" class="tab-btn tab-active ink-btn text-xs sm:text-sm font-bold px-4 py-1.5 rounded-xl whitespace-nowrap cursor-pointer">Overview</button>
+      <button type="button" data-tab="uploads" class="tab-btn ink-btn bg-white text-[#14171e] text-xs sm:text-sm font-bold px-4 py-1.5 rounded-xl whitespace-nowrap cursor-pointer">Uploads</button>
+      <button type="button" data-tab="runs" class="tab-btn ink-btn bg-white text-[#14171e] text-xs sm:text-sm font-bold px-4 py-1.5 rounded-xl whitespace-nowrap cursor-pointer">Automation Runs</button>
+      <button type="button" data-tab="metrics" class="tab-btn ink-btn bg-white text-[#14171e] text-xs sm:text-sm font-bold px-4 py-1.5 rounded-xl whitespace-nowrap cursor-pointer">Metrics Log</button>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 pt-6 space-y-6">
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-[#14171e] text-[#f5b93a] font-bold text-xs px-4 py-2.5 rounded-xl border-2 border-[#f5b93a] shadow-lg"></div>
+
+    <!-- Error / Notice Banner -->
+    <div id="statusNotice" class="hidden ink-card p-3.5 bg-amber-50 text-xs sm:text-sm font-medium flex items-center justify-between gap-3">
+      <span id="statusNoticeText"></span>
+      <button id="dismissNotice" type="button" class="text-xs font-bold underline cursor-pointer shrink-0">Hide</button>
+    </div>
+
+    <!-- OVERVIEW TAB -->
+    <section id="tab-overview" class="space-y-6">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="ink-card p-4">
+          <p class="text-xs font-bold text-neutral-500 uppercase tracking-wide">Unique Videos</p>
+          <p id="kpiTotal" class="text-3xl font-extrabold mt-1">0</p>
+          <p id="kpiTotalSub" class="text-xs text-neutral-600 mt-1">Active records</p>
+        </div>
+        <div class="ink-card p-4">
+          <p class="text-xs font-bold text-blue-600 uppercase tracking-wide">Facebook Posted</p>
+          <p id="kpiFb" class="text-3xl font-extrabold mt-1 text-blue-700">0</p>
+          <p class="text-xs text-neutral-600 mt-1">Page: Rich in Ink</p>
+        </div>
+        <div class="ink-card p-4">
+          <p class="text-xs font-bold text-red-600 uppercase tracking-wide">YouTube Posted</p>
+          <p id="kpiYt" class="text-3xl font-extrabold mt-1 text-red-600">0</p>
+          <p id="kpiYtSub" class="text-xs text-neutral-600 mt-1">@RichinInk</p>
+        </div>
+        <div class="ink-card p-4">
+          <p class="text-xs font-bold text-purple-700 uppercase tracking-wide">Latest Run</p>
+          <p id="kpiRunStatus" class="text-xl font-extrabold mt-2 text-emerald-700">—</p>
+          <p id="kpiRunTime" class="text-xs text-neutral-600 mt-1">—</p>
+        </div>
+      </div>
+
+      <!-- 7-Slot Schedule + Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <div class="ink-card p-5 lg:col-span-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-extrabold">Daily 7-Slot Global Schedule</h2>
+              <p class="text-xs text-neutral-600">Peak UTC slots shown with Sri Lanka time (+05:30)</p>
+            </div>
+            <span id="clockPill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-[#14171e] text-[#f5b93a]">SL Time</span>
+          </div>
+          <div id="slotList" class="space-y-2.5"></div>
+        </div>
+
+        <div class="ink-card p-5 lg:col-span-2 flex flex-col">
+          <h2 class="text-base font-extrabold mb-1">Upload Breakdown</h2>
+          <p class="text-xs text-neutral-600 mb-4">Synced FB vs YT count by format</p>
+          <div class="relative h-64 flex-1">
+            <canvas id="breakdownChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Links -->
+      <div class="ink-card p-5">
+        <h2 class="text-base font-extrabold mb-3">Quick Links</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <a href="https://drive.google.com/drive/folders/15pvEHM-QLVZxds70w7DegdNq9yFuv04T" target="_blank" rel="noopener noreferrer" class="ink-btn rounded-xl bg-[#fff3cf] px-3.5 py-3 text-xs sm:text-sm font-bold text-center">Google Drive: Stick Man</a>
+          <a href="https://studio.youtube.com/channel/UCgkByTd_TMIMiusMSKmr-iA" target="_blank" rel="noopener noreferrer" class="ink-btn rounded-xl bg-red-50 px-3.5 py-3 text-xs sm:text-sm font-bold text-red-700 text-center">YouTube Studio</a>
+          <a href="https://github.com/mpsjayathilaka/rich-in-ink-uploader/actions" target="_blank" rel="noopener noreferrer" class="ink-btn rounded-xl bg-neutral-100 px-3.5 py-3 text-xs sm:text-sm font-bold text-center">GitHub Actions</a>
+          <a href="https://business.facebook.com/" target="_blank" rel="noopener noreferrer" class="ink-btn rounded-xl bg-blue-50 px-3.5 py-3 text-xs sm:text-sm font-bold text-blue-700 text-center">Meta Business Suite</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- UPLOADS TAB -->
+    <section id="tab-uploads" class="hidden space-y-4">
+      <div class="ink-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="text-base font-extrabold">Uploaded Video Records</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="uploadSearch" type="text" placeholder="Search filename or date..." class="border-2 border-[#14171e] rounded-xl px-3 py-1.5 text-xs sm:text-sm bg-white focus:outline-none" />
+            <select id="uploadFilter" class="border-2 border-[#14171e] rounded-xl px-3 py-1.5 text-xs sm:text-sm bg-white font-semibold">
+              <option value="all">All Active</option>
+              <option value="reel">Reels Only</option>
+              <option value="long">Long Videos Only</option>
+              <option value="missing_yt">Missing YouTube</option>
+              <option value="with_archive">Include Archive</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-[640px]">
+            <thead>
+              <tr class="border-b-2 border-[#14171e] text-neutral-600">
+                <th class="py-2.5 pr-3 font-bold">Date</th>
+                <th class="py-2.5 pr-3 font-bold">Video</th>
+                <th class="py-2.5 pr-3 font-bold">Type</th>
+                <th class="py-2.5 pr-3 font-bold">Facebook</th>
+                <th class="py-2.5 pr-3 font-bold">YouTube</th>
+                <th class="py-2.5 font-bold">Uploaded (SL)</th>
+              </tr>
+            </thead>
+            <tbody id="uploadsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- RUNS TAB -->
+    <section id="tab-runs" class="hidden space-y-4">
+      <div class="ink-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-extrabold">GitHub Actions Run History</h2>
+            <p class="text-xs text-neutral-600">Live workflow executions for <code class="bg-neutral-200 px-1 rounded">mpsjayathilaka/rich-in-ink-uploader</code></p>
+          </div>
+          <a href="https://github.com/mpsjayathilaka/rich-in-ink-uploader/actions" target="_blank" rel="noopener noreferrer" class="ink-btn bg-white text-xs font-bold px-3 py-1.5 rounded-xl">Open on GitHub</a>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-[540px]">
+            <thead>
+              <tr class="border-b-2 border-[#14171e] text-neutral-600">
+                <th class="py-2.5 pr-3 font-bold">Run #</th>
+                <th class="py-2.5 pr-3 font-bold">Trigger</th>
+                <th class="py-2.5 pr-3 font-bold">Status</th>
+                <th class="py-2.5 pr-3 font-bold">Started (SL Time)</th>
+                <th class="py-2.5 font-bold">Logs</th>
+              </tr>
+            </thead>
+            <tbody id="runsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- METRICS LOG TAB -->
+    <section id="tab-metrics" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <form id="metricsForm" class="ink-card p-5 lg:col-span-2 space-y-3">
+          <h2 class="text-base font-extrabold">Log Daily Analytics</h2>
+          <p class="text-xs text-neutral-600">Saved locally in your browser to track views &amp; subscriber growth.</p>
+          <div>
+            <label for="mDate" class="block text-xs font-bold mb-1">Date</label>
+            <input id="mDate" type="date" required class="w-full border-2 border-[#14171e] rounded-xl px-3 py-2 text-sm bg-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="mYtViews" class="block text-xs font-bold mb-1">YT Views</label>
+              <input id="mYtViews" type="number" min="0" value="0" class="w-full border-2 border-[#14171e] rounded-xl px-3 py-2 text-sm bg-white" />
+            </div>
+            <div>
+              <label for="mFbViews" class="block text-xs font-bold mb-1">FB Views</label>
+              <input id="mFbViews" type="number" min="0" value="0" class="w-full border-2 border-[#14171e] rounded-xl px-3 py-2 text-sm bg-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="mYtSubs" class="block text-xs font-bold mb-1">YT Subs</label>
+              <input id="mYtSubs" type="number" min="0" value="20" class="w-full border-2 border-[#14171e] rounded-xl px-3 py-2 text-sm bg-white" />
+            </div>
+            <div>
+              <label for="mFbFollow" class="block text-xs font-bold mb-1">FB Followers</label>
+              <input id="mFbFollow" type="number" min="0" value="0" class="w-full border-2 border-[#14171e] rounded-xl px-3 py-2 text-sm bg-white" />
+            </div>
+          </div>
+          <div>
+            <label for="mNote" class="block text-xs font-bold mb-1">Top Topic / Note</label>
+            <input id="mNote" type="text" placeholder="e.g., Rule of 72 reel spiked" class="w-full border-2 border-[#14171e] rounded-xl px-3 py-2 text-sm bg-white" />
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="submit" class="ink-btn flex-1 bg-[#14171e] text-[#f5b93a] font-bold text-sm py-2 rounded-xl cursor-pointer">Save Entry</button>
+            <button id="exportMetricsBtn" type="button" class="ink-btn bg-white font-bold text-xs px-3 py-2 rounded-xl cursor-pointer">Export JSON</button>
+          </div>
+        </form>
+
+        <div class="ink-card p-5 lg:col-span-3 flex flex-col">
+          <h2 class="text-base font-extrabold mb-1">Views &amp; Subscribers Trend</h2>
+          <p class="text-xs text-neutral-600 mb-4">Updates immediately when you add or delete entries</p>
+          <div class="relative h-72 flex-1">
+            <canvas id="growthChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="ink-card p-5">
+        <h2 class="text-base font-extrabold mb-3">Saved Daily Entries</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-[540px]">
+            <thead>
+              <tr class="border-b-2 border-[#14171e] text-neutral-600">
+                <th class="py-2 pr-3 font-bold">Date</th>
+                <th class="py-2 pr-3 font-bold">YT Views</th>
+                <th class="py-2 pr-3 font-bold">FB Views</th>
+                <th class="py-2 pr-3 font-bold">YT Subs</th>
+                <th class="py-2 pr-3 font-bold">FB Followers</th>
+                <th class="py-2 pr-3 font-bold">Note</th>
+                <th class="py-2 font-bold">Action</th>
+              </tr>
+            </thead>
+            <tbody id="metricsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STATE_URL = "https://raw.githubusercontent.com/mpsjayathilaka/rich-in-ink-uploader/main/upload_state.json";
+    const RUNS_URL = "https://api.github.com/repos/mpsjayathilaka/rich-in-ink-uploader/actions/runs?per_page=15";
+    const METRICS_KEY = "rich_in_ink_metrics_v1";
+
+    const SLOTS = [
+      { utc: "12:00", sl: "17:30 SL", label: "Reel 1", match: "Reel_01", type: "reel", hourUtc: 12 },
+      { utc: "14:00", sl: "19:30 SL", label: "Reel 2", match: "Reel_02", type: "reel", hourUtc: 14 },
+      { utc: "16:00", sl: "21:30 SL", label: "Long 1", match: "Long_01", type: "long", hourUtc: 16 },
+      { utc: "18:00", sl: "23:30 SL", label: "Reel 3", match: "Reel_03", type: "reel", hourUtc: 18 },
+      { utc: "20:00", sl: "01:30 SL (+1)", label: "Reel 4", match: "Reel_04", type: "reel", hourUtc: 20 },
+      { utc: "22:00", sl: "03:30 SL (+1)", label: "Long 2", match: "Long_02", type: "long", hourUtc: 22 },
+      { utc: "00:00", sl: "05:30 SL", label: "Reel 5", match: "Reel_05", type: "reel", hourUtc: 0 }
+    ];
+
+    // Verified fallback snapshot (2026-12-29)
+    const FALLBACK_STATE = {
+      uploaded: {
+        "1-5oN5Z0k0aNjDR2Eq6RGm81EI5h0h8jh": {
+          filename: "Reel_05_One_Skill_Focus.mp4",
+          type: "reel",
+          date: "_Archive_Old_2026-12-28",
+          facebook_id: "1934420107988971",
+          facebook_uploaded_at: "2026-12-29T01:26:11.148640+00:00"
+        },
+        "19aVzO5LzjBrNaFSwwwVb2rpaqwq6oyzW": {
+          filename: "Reel_05_One_Skill_Focus.mp4",
+          type: "reel",
+          date: "2026-12-28",
+          facebook_id: "1178491135082246",
+          facebook_uploaded_at: "2026-12-29T01:26:11.148640+00:00",
+          youtube_id: "ngqEMovTlG0",
+          youtube_uploaded_at: "2026-12-29T04:47:56.039007+00:00"
+        }
+      }
+    };
+
+    const FALLBACK_RUNS = [
+      {
+        id: 52425027749,
+        run_number: 2,
+        event: "schedule",
+        status: "completed",
+        conclusion: "success",
+        created_at: "2026-12-29T01:25:53Z",
+        html_url: "https://github.com/mpsjayathilaka/rich-in-ink-uploader/actions/runs/52425027749"
+      },
+      {
+        id: 52345754602,
+        run_number: 1,
+        event: "workflow_dispatch",
+        status: "completed",
+        conclusion: "success",
+        created_at: "2026-12-28T17:17:27Z",
+        html_url: "https://github.com/mpsjayathilaka/rich-in-ink-uploader/actions/runs/52345754602"
+      }
+    ];
+
+    let appState = {
+      uploaded: { ...FALLBACK_STATE.uploaded },
+      runs: [...FALLBACK_RUNS],
+      metrics: loadMetrics(),
+      isLive: false,
+      activeTab: "overview"
+    };
+
+    let breakdownChart = null;
+    let growthChart = null;
+
+    function loadMetrics() {
+      try {
+        const raw = localStorage.getItem(METRICS_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveMetrics() {
+      try {
+        localStorage.setItem(METRICS_KEY, JSON.stringify(appState.metrics));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
+    }
+
+    function showNotice(msg) {
+      const el = document.getElementById("statusNotice");
+      document.getElementById("statusNoticeText").textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function formatSL(iso) {
+      if (!iso) return "—";
+      try {
+        return new Date(iso).toLocaleString("en-GB", {
+          timeZone: "Asia/Colombo",
+          month: "short",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true
+        });
+      } catch (e) {
+        return iso;
+      }
+    }
+
+    function getRecords(includeArchive = false) {
+      return Object.entries(appState.uploaded)
+        .map(([driveId, rec]) => ({ driveId, ...rec }))
+        .filter(r => includeArchive || !String(r.date || "").startsWith("_Archive"))
+        .sort((a, b) => {
+          const ta = a.youtube_uploaded_at || a.facebook_uploaded_at || "";
+          const tb = b.youtube_uploaded_at || b.facebook_uploaded_at || "";
+          return tb.localeCompare(ta);
+        });
+    }
+
+    function copyText(txt) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Copied: " + txt)).catch(() => fallbackCopy(txt));
+      } else {
+        fallbackCopy(txt);
+      }
+    }
+
+    function fallbackCopy(txt) {
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast("Copied: " + txt); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function renderSourceBadge() {
+      const b = document.getElementById("sourceBadge");
+      if (appState.isLive) {
+        b.className = "inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-100 border-2 border-[#14171e] text-emerald-900";
+        b.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>Live GitHub';
+      } else {
+        b.className = "inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-amber-100 border-2 border-[#14171e] text-[#14171e]";
+        b.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span>Snapshot';
+      }
+    }
+
+    function renderOverview() {
+      const active = getRecords(false);
+      const fbCount = active.filter(r => r.facebook_id).length;
+      const ytCount = active.filter(r => r.youtube_id).length;
+      const missingYt = active.filter(r => r.facebook_id && !r.youtube_id).length;
+
+      document.getElementById("kpiTotal").textContent = String(active.length);
+      document.getElementById("kpiTotalSub").textContent = `${active.filter(r => r.type === "reel").length} Reels • ${active.filter(r => r.type === "long").length} Long`;
+      document.getElementById("kpiFb").textContent = String(fbCount);
+      document.getElementById("kpiYt").textContent = String(ytCount);
+      document.getElementById("kpiYtSub").textContent = missingYt > 0 ? `${missingYt} pending YT` : "@RichinInk synced";
+
+      const latestRun = appState.runs[0];
+      if (latestRun) {
+        const ok = latestRun.conclusion === "success";
+        const rs = document.getElementById("kpiRunStatus");
+        rs.textContent = ok ? `Run #${latestRun.run_number} OK` : (latestRun.conclusion || latestRun.status);
+        rs.className = `text-xl font-extrabold mt-2 ${ok ? "text-emerald-700" : "text-red-600"}`;
+        document.getElementById("kpiRunTime").textContent = formatSL(latestRun.created_at);
+      }
+
+      document.getElementById("clockPill").textContent = new Date().toLocaleTimeString("en-GB", {
+        timeZone: "Asia/Colombo",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+      }) + " SL";
+
+      // 7-Slot Timeline
+      const slotList = document.getElementById("slotList");
+      slotList.innerHTML = SLOTS.map(s => {
+        const matched = active.find(r => String(r.filename || "").startsWith(s.match));
+        let badge = '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-neutral-200 text-neutral-700">Scheduled</span>';
+        if (matched && matched.facebook_id && matched.youtube_id) {
+          badge = '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-600">FB + YT Live</span>';
+        } else if (matched && matched.facebook_id) {
+          badge = '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-600">FB Only</span>';
+        }
+        const typeTag = s.type === "long"
+          ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-800">16:9</span>'
+          : '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-100 text-blue-800">9:16</span>';
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border-2 border-[#14171e] bg-white">
+            <div class="flex items-center gap-2.5">
+              <span class="font-extrabold text-xs bg-[#14171e] text-[#f5b93a] px-2.5 py-1 rounded-lg">${s.utc} UTC</span>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sm">${s.label}</span>
+                  ${typeTag}
+                </div>
+                <p class="text-[11px] text-neutral-500 font-medium">${s.sl}</p>
+              </div>
+            </div>
+            ${badge}
+          </div>
+        `;
+      }).join("");
+
+      renderBreakdownChart(active);
+    }
+
+    function renderBreakdownChart(active) {
+      const reelFb = active.filter(r => r.type === "reel" && r.facebook_id).length;
+      const reelYt = active.filter(r => r.type === "reel" && r.youtube_id).length;
+      const longFb = active.filter(r => r.type === "long" && r.facebook_id).length;
+      const longYt = active.filter(r => r.type === "long" && r.youtube_id).length;
+
+      const ctx = document.getElementById("breakdownChart");
+      if (breakdownChart) breakdownChart.destroy();
+      breakdownChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["Reels (9:16)", "Long (16:9)"],
+          datasets: [
+            { label: "Facebook", data: [reelFb, longFb], backgroundColor: "#2563eb", borderColor: "#14171e", borderWidth: 2, borderRadius: 8 },
+            { label: "YouTube", data: [reelYt, longYt], backgroundColor: "#dc2626", borderColor: "#14171e", borderWidth: 2, borderRadius: 8 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { font: { weight: "bold" } } } },
+          scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } }
+          }
+        }
+      });
+    }
+
+    function renderUploads() {
+      const q = document.getElementById("uploadSearch").value.trim().toLowerCase();
+      const filter = document.getElementById("uploadFilter").value;
+      const includeArchive = filter === "with_archive";
+      let list = getRecords(includeArchive);
+
+      if (filter === "reel") list = list.filter(r => r.type === "reel");
+      if (filter === "long") list = list.filter(r => r.type === "long");
+      if (filter === "missing_yt") list = list.filter(r => !r.youtube_id);
+      if (q) list = list.filter(r => `${r.date} ${r.filename}`.toLowerCase().includes(q));
+
+      const tbody = document.getElementById("uploadsTbody");
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-neutral-500 font-medium">No matching uploads found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(r => {
+        const isArch = String(r.date || "").startsWith("_Archive");
+        const ytUrl = r.youtube_id
+          ? (r.type === "reel" ? `https://www.youtube.com/shorts/${r.youtube_id}` : `https://www.youtube.com/watch?v=${r.youtube_id}`)
+          : "";
+        const ytCell = r.youtube_id
+          ? `<a href="${ytUrl}" target="_blank" rel="noopener noreferrer" class="font-bold text-red-600 underline">Watch</a>`
+          : `<span class="text-xs font-bold text-amber-700">Pending</span>`;
+        const fbCell = r.facebook_id
+          ? `<button type="button" data-copy="${r.facebook_id}" class="copy-fb-btn text-xs font-bold text-blue-700 underline cursor-pointer">ID ${String(r.facebook_id).slice(-6)}</button>`
+          : `<span class="text-xs text-neutral-400">—</span>`;
+        return `
+          <tr class="border-b border-neutral-200 ${isArch ? "bg-amber-50/70" : ""}">
+            <td class="py-3 pr-3 font-semibold whitespace-nowrap">${r.date || "—"}${isArch ? ' <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">Archive</span>' : ""}</td>
+            <td class="py-3 pr-3 font-medium">${r.filename || "—"}</td>
+            <td class="py-3 pr-3"><span class="px-2 py-0.5 rounded text-xs font-bold ${r.type === "long" ? "bg-purple-100 text-purple-800" : "bg-blue-100 text-blue-800"}">${(r.type || "reel").toUpperCase()}</span></td>
+            <td class="py-3 pr-3">${fbCell}</td>
+            <td class="py-3 pr-3">${ytCell}</td>
+            <td class="py-3 text-neutral-600 whitespace-nowrap">${formatSL(r.youtube_uploaded_at || r.facebook_uploaded_at)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll(".copy-fb-btn").forEach(btn => {
+        btn.addEventListener("click", () => copyText(btn.getAttribute("data-copy")));
+      });
+    }
+
+    function renderRuns() {
+      const tbody = document.getElementById("runsTbody");
+      if (!appState.runs.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-neutral-500 font-medium">No runs loaded.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = appState.runs.map(r => {
+        const ok = r.conclusion === "success";
+        const badge = ok
+          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-600">success</span>'
+          : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-600">${r.conclusion || r.status}</span>`;
+        return `
+          <tr class="border-b border-neutral-200">
+            <td class="py-3 pr-3 font-extrabold">#${r.run_number}</td>
+            <td class="py-3 pr-3 font-medium">${r.event}</td>
+            <td class="py-3 pr-3">${badge}</td>
+            <td class="py-3 pr-3 text-neutral-600 whitespace-nowrap">${formatSL(r.created_at)}</td>
+            <td class="py-3"><a href="${r.html_url}" target="_blank" rel="noopener noreferrer" class="font-bold text-blue-700 underline">View</a></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderMetrics() {
+      const sorted = [...appState.metrics].sort((a, b) => a.date.localeCompare(b.date));
+      const tbody = document.getElementById("metricsTbody");
+      if (!sorted.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-neutral-500 font-medium">No entries yet. Add today’s YouTube &amp; Facebook stats above to plot your growth curve.</td></tr>';
+      } else {
+        tbody.innerHTML = [...sorted].reverse().map(m => `
+          <tr class="border-b border-neutral-200">
+            <td class="py-2.5 pr-3 font-semibold whitespace-nowrap">${m.date}</td>
+            <td class="py-2.5 pr-3 font-bold text-red-600">${Number(m.ytViews || 0).toLocaleString()}</td>
+            <td class="py-2.5 pr-3 font-bold text-blue-700">${Number(m.fbViews || 0).toLocaleString()}</td>
+            <td class="py-2.5 pr-3">${Number(m.ytSubs || 0).toLocaleString()}</td>
+            <td class="py-2.5 pr-3">${Number(m.fbFollow || 0).toLocaleString()}</td>
+            <td class="py-2.5 pr-3 text-neutral-600">${m.note || "—"}</td>
+            <td class="py-2.5"><button type="button" data-del="${m.id}" class="del-metric-btn text-xs font-bold text-red-600 underline cursor-pointer">Delete</button></td>
+          </tr>
+        `).join("");
+        tbody.querySelectorAll(".del-metric-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-del");
+            appState.metrics = appState.metrics.filter(x => x.id !== id);
+            saveMetrics();
+            renderMetrics();
+            showToast("Entry removed");
+          });
+        });
+      }
+
+      const ctx = document.getElementById("growthChart");
+      if (growthChart) growthChart.destroy();
+      growthChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: sorted.length ? sorted.map(x => x.date) : ["Start Logging"],
+          datasets: [
+            { label: "YT Views", data: sorted.length ? sorted.map(x => x.ytViews) : [0], borderColor: "#dc2626", backgroundColor: "rgba(220,38,38,0.12)", tension: 0.3, fill: true },
+            { label: "FB Views", data: sorted.length ? sorted.map(x => x.fbViews) : [0], borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,0.12)", tension: 0.3, fill: true }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { font: { weight: "bold" } } } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderAll() {
+      renderSourceBadge();
+      renderOverview();
+      renderUploads();
+      renderRuns();
+      renderMetrics();
+    }
+
+    async function fetchLiveData() {
+      const btn = document.getElementById("refreshBtn");
+      btn.textContent = "Syncing...";
+      btn.disabled = true;
+      let okState = false;
+      let okRuns = false;
+      try {
+        const res = await fetch(STATE_URL + "?t=" + Date.now());
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.uploaded) {
+            appState.uploaded = data.uploaded;
+            okState = true;
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const res2 = await fetch(RUNS_URL);
+        if (res2.ok) {
+          const data2 = await res2.json();
+          if (data2 && Array.isArray(data2.workflow_runs)) {
+            appState.runs = data2.workflow_runs;
+            okRuns = true;
+          }
+        }
+      } catch (e) {}
+
+      appState.isLive = okState || okRuns;
+      renderAll();
+      if (okState && okRuns) {
+        document.getElementById("statusNotice").classList.add("hidden");
+        showToast("Synced live from GitHub!");
+      } else if (okState || okRuns) {
+        showNotice("Partially synced from GitHub (using cached snapshot for unavailable endpoint).");
+      } else {
+        showNotice("Showing verified snapshot (live GitHub fetch unavailable right now).");
+      }
+      btn.textContent = "Refresh Live";
+      btn.disabled = false;
+    }
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-tab");
+        appState.activeTab = target;
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          const active = b.getAttribute("data-tab") === target;
+          b.classList.toggle("tab-active", active);
+          b.classList.toggle("bg-white", !active);
+          b.classList.toggle("text-[#14171e]", !active);
+        });
+        ["overview", "uploads", "runs", "metrics"].forEach(id => {
+          document.getElementById("tab-" + id).classList.toggle("hidden", id !== target);
+        });
+      });
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", fetchLiveData);
+    document.getElementById("dismissNotice").addEventListener("click", () => {
+      document.getElementById("statusNotice").classList.add("hidden");
+    });
+    document.getElementById("uploadSearch").addEventListener("input", renderUploads);
+    document.getElementById("uploadFilter").addEventListener("change", renderUploads);
+
+    document.getElementById("metricsForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const date = document.getElementById("mDate").value;
+      if (!date) return;
+      appState.metrics.push({
+        id: String(Date.now()),
+        date,
+        ytViews: Math.max(0, Number(document.getElementById("mYtViews").value || 0)),
+        fbViews: Math.max(0, Number(document.getElementById("mFbViews").value || 0)),
+        ytSubs: Math.max(0, Number(document.getElementById("mYtSubs").value || 0)),
+        fbFollow: Math.max(0, Number(document.getElementById("mFbFollow").value || 0)),
+        note: document.getElementById("mNote").value.trim()
+      });
+      saveMetrics();
+      document.getElementById("mNote").value = "";
+      renderMetrics();
+      showToast("Metrics saved!");
+    });
+
+    document.getElementById("exportMetricsBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(appState.metrics, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "rich_in_ink_metrics.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Exported JSON");
+    });
+
+    // Init
+    document.getElementById("mDate").value = new Date().toISOString().slice(0, 10);
+    renderAll();
+    fetchLiveData();
+  </script>
+</body>
+</html>
