@@ -150,6 +150,12 @@ def load_folder_manifest(drive, folder: dict) -> list[dict]:
         for v in videos:
             if not v.get("drive_file_id") and v.get("filename") in by_name:
                 v["drive_file_id"] = by_name[v["filename"]]["id"]
+            if (
+                v.get("type", "").lower() == "long"
+                and not v.get("thumbnail_drive_file_id")
+                and v.get("thumbnail_filename") in by_name
+            ):
+                v["thumbnail_drive_file_id"] = by_name[v["thumbnail_filename"]]["id"]
             v["date"] = manifest.get("date", folder["name"])
         return videos
 
@@ -254,6 +260,31 @@ def upload_facebook_video(page_id: str, token: str, video_path: Path, title: str
         )
     resp.raise_for_status()
     return str(resp.json().get("id", ""))
+
+
+def upload_facebook_thumbnail(video_id: str, token: str, thumb_path: Path) -> str:
+    """Upload and set a custom preferred thumbnail on a Facebook Page video."""
+    url = f"https://graph.facebook.com/{GRAPH_API_VERSION}/{video_id}/thumbnails"
+    mimetype = "image/png" if thumb_path.suffix.lower() == ".png" else "image/jpeg"
+    with open(thumb_path, "rb") as tf:
+        resp = requests.post(
+            url,
+            data={
+                "is_preferred": "true",
+                "access_token": token,
+            },
+            files={"source": (thumb_path.name, tf, mimetype)},
+            timeout=120,
+        )
+    resp.raise_for_status()
+    return str(resp.json().get("id", ""))
+
+
+def upload_youtube_thumbnail(youtube, video_id: str, thumb_path: Path) -> None:
+    """Set a custom thumbnail on an uploaded YouTube video."""
+    mimetype = "image/png" if thumb_path.suffix.lower() == ".png" else "image/jpeg"
+    media = MediaFileUpload(str(thumb_path), mimetype=mimetype)
+    youtube.thumbnails().set(videoId=video_id, media_body=media).execute()
 
 
 def upload_youtube_video(
@@ -370,7 +401,8 @@ def main():
             print(f"   Title: {title}")
 
             if args.dry_run:
-                print(f"   [DRY RUN] Would upload -> FB={'pending' if not fb_done else 'done'}, YT={'pending' if not yt_done else 'done'}")
+                thumb_info = f", Thumb={v.get('thumbnail_filename')}" if (not is_reel and v.get("thumbnail_drive_file_id")) else ""
+                print(f"   [DRY RUN] Would upload -> FB={'pending' if not fb_done else 'done'}, YT={'pending' if not yt_done else 'done'}{thumb_info}")
                 uploaded_count += 1
                 continue
 
@@ -383,6 +415,22 @@ def main():
                 rec.setdefault("type", v_type)
                 rec.setdefault("date", folder["name"])
 
+                thumb_file_id = v.get("thumbnail_drive_file_id") if not is_reel else None
+                thumb_path: Path | None = None
+
+                def ensure_thumbnail_downloaded() -> Path | None:
+                    nonlocal thumb_path
+                    if thumb_path is not None:
+                        return thumb_path
+                    if not thumb_file_id:
+                        return None
+                    t_name = v.get("thumbnail_filename") or f"{Path(v['filename']).stem}_thumb.jpg"
+                    dest = Path(tmpdir) / t_name
+                    print(f"   Downloading thumbnail from Drive ({thumb_file_id})...")
+                    download_drive_file(drive, thumb_file_id, dest)
+                    thumb_path = dest
+                    return thumb_path
+
                 if not fb_done and fb_page_id and fb_token:
                     print("   Uploading to Facebook...")
                     try:
@@ -393,6 +441,19 @@ def main():
                         rec["facebook_id"] = fb_id
                         rec["facebook_uploaded_at"] = now_utc.isoformat()
                         print(f"   Facebook OK: {fb_id}")
+
+                        if not is_reel and thumb_file_id:
+                            try:
+                                tp = ensure_thumbnail_downloaded()
+                                if tp:
+                                    fb_thumb_id = upload_facebook_thumbnail(fb_id, fb_token, tp)
+                                    rec["facebook_thumbnail"] = "ok"
+                                    if fb_thumb_id:
+                                        rec["facebook_thumbnail_id"] = fb_thumb_id
+                                    print(f"   Facebook thumbnail OK: {fb_thumb_id or tp.name}")
+                            except Exception as t_exc:
+                                rec["facebook_thumbnail"] = f"warning: {t_exc}"
+                                print(f"   Facebook thumbnail WARNING: {t_exc}", file=sys.stderr)
                     except Exception as exc:
                         print(f"   Facebook FAILED: {exc}", file=sys.stderr)
                         failures.append(f"Facebook [{folder['name']}/{v.get('filename')}]: {exc}")
@@ -413,6 +474,17 @@ def main():
                         rec["youtube_id"] = yt_id
                         rec["youtube_uploaded_at"] = now_utc.isoformat()
                         print(f"   YouTube OK: {yt_id}")
+
+                        if not is_reel and thumb_file_id:
+                            try:
+                                tp = ensure_thumbnail_downloaded()
+                                if tp:
+                                    upload_youtube_thumbnail(youtube, yt_id, tp)
+                                    rec["youtube_thumbnail"] = "ok"
+                                    print(f"   YouTube thumbnail OK: {tp.name}")
+                            except Exception as t_exc:
+                                rec["youtube_thumbnail"] = f"warning: {t_exc}"
+                                print(f"   YouTube thumbnail WARNING: {t_exc}", file=sys.stderr)
                     except Exception as exc:
                         print(f"   YouTube FAILED: {exc}", file=sys.stderr)
                         failures.append(f"YouTube [{folder['name']}/{v.get('filename')}]: {exc}")
