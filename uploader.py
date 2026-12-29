@@ -14,6 +14,7 @@ import argparse
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -82,6 +83,9 @@ def get_youtube_service():
     return build("youtube", "v3", credentials=creds, cache_discovery=False)
 
 
+DATE_FOLDER_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
 def list_date_folders(drive, root_folder_id: str) -> list[dict]:
     resp = (
         drive.files()
@@ -96,7 +100,7 @@ def list_date_folders(drive, root_folder_id: str) -> list[dict]:
         )
         .execute()
     )
-    return resp.get("files", [])
+    return [f for f in resp.get("files", []) if DATE_FOLDER_RE.match(f.get("name", ""))]
 
 
 def list_files_in_folder(drive, folder_id: str) -> list[dict]:
@@ -289,7 +293,7 @@ def upload_youtube_video(
     return str(response.get("id", ""))
 
 
-def is_slot_due(video: dict, current_hour_utc: int, tolerance_hours: int = 1) -> bool:
+def is_slot_due(video: dict, current_hour_utc: int, tolerance_hours: int = 2) -> bool:
     slot = video.get("schedule_utc", "")
     if ":" not in slot:
         return True
@@ -334,6 +338,7 @@ def main():
         return
 
     uploaded_count = 0
+    failures: list[str] = []
     for folder in target_folders:
         print(f"\nChecking Drive folder: {folder['name']}")
         videos = load_folder_manifest(drive, folder)
@@ -390,6 +395,7 @@ def main():
                         print(f"   Facebook OK: {fb_id}")
                     except Exception as exc:
                         print(f"   Facebook FAILED: {exc}", file=sys.stderr)
+                        failures.append(f"Facebook [{folder['name']}/{v.get('filename')}]: {exc}")
                 elif not fb_done:
                     print("   Facebook skipped (FB_PAGE_ID / FB_PAGE_ACCESS_TOKEN not configured).")
 
@@ -409,6 +415,7 @@ def main():
                         print(f"   YouTube OK: {yt_id}")
                     except Exception as exc:
                         print(f"   YouTube FAILED: {exc}", file=sys.stderr)
+                        failures.append(f"YouTube [{folder['name']}/{v.get('filename')}]: {exc}")
                 elif not yt_done:
                     print("   YouTube skipped (YT OAuth secrets not configured).")
 
@@ -417,6 +424,10 @@ def main():
                 uploaded_count += 1
 
     print(f"\nDone. Processed {uploaded_count} video(s).")
+    if failures:
+        print(f"\n=== UPLOAD FAILURES ({len(failures)}) ===", file=sys.stderr)
+        for item in failures:
+            print(f"  - {item}", file=sys.stderr)
 
 
 if __name__ == "__main__":
